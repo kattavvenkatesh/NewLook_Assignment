@@ -10,6 +10,6 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     ...playwright.configs['flat/recommended'],
-    files: ['tests/**/*.ts', 'pages/**/*.ts', 'components/**/*.ts', 'fixtures/**/*.ts'],
+    files: ['tests/**/*.ts', 'pages/**/*.ts', 'components/**/*.ts', 'fixtures/**/*.ts', 'flows/**/*.ts'],
   },
 );

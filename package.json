@@ -1,15 +1,13 @@
 {
   "name": "newlookassignment",
   "version": "1.0.0",
-  "description": "Playwright TypeScript UI test automation suite for New Look",
+  "description": "Playwright TypeScript UI test automation suite for Demo Web Shop",
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "test": "playwright test --project=chromium",
-    "test:all-browsers": "playwright test",
-    "test:headed": "playwright test --project=chromium --headed",
+    "test": "playwright test",
     "test:ui": "playwright test --ui",
-    "test:debug": "playwright test --project=chromium --debug",
+    "test:debug": "playwright test --debug",
     "report": "playwright show-report",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

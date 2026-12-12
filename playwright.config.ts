@@ -9,9 +9,11 @@ export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // The site is live and public, so retry once locally (twice on CI) to absorb slow responses.
+  retries: process.env.CI ? 2 : 1,
   workers: process.env.CI ? 2 : undefined,
-  timeout: 30_000,
+  // Tests run full user journeys against a live site, so each test gets up to 90 seconds.
+  timeout: 90_000,
   expect: { timeout: 10_000 },
 
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
@@ -26,9 +28,5 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
 
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-  ],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });

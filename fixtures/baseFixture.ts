@@ -1,7 +1,6 @@
 import { test as base } from '@playwright/test';
 
 import { accountNavigation } from '../components/AccountNavigation';
-import { barNotification } from '../components/BarNotification';
 import { flyoutCart } from '../components/FlyoutCart';
 import { header } from '../components/Header';
 import { topMenu } from '../components/TopMenu';
@@ -19,7 +18,6 @@ type Components = {
   header: ReturnType<typeof header>;
   topMenu: ReturnType<typeof topMenu>;
   flyoutCart: ReturnType<typeof flyoutCart>;
-  barNotification: ReturnType<typeof barNotification>;
   accountNavigation: ReturnType<typeof accountNavigation>;
 };
 
@@ -46,9 +44,6 @@ export const test = base.extend<Components & Pages>({
   },
   flyoutCart: async ({ page }, use) => {
     await use(flyoutCart(page));
-  },
-  barNotification: async ({ page }, use) => {
-    await use(barNotification(page));
   },
   accountNavigation: async ({ page }, use) => {
     await use(accountNavigation(page));

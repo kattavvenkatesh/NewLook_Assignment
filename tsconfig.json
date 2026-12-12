@@ -16,6 +16,7 @@
     "components/**/*.ts",
     "fixtures/**/*.ts",
     "test-data/**/*.ts",
-    "utils/**/*.ts"
+    "utils/**/*.ts",
+    "flows/**/*.ts"
   ]
 }
