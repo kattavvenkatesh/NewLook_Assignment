@@ -12,3 +12,5 @@ export function ordersPage(page: Page) {
 
   return { openOrderDetails };
 }
+
+export type OrdersPage = ReturnType<typeof ordersPage>;

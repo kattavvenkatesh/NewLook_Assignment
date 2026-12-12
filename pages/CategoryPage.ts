@@ -8,3 +8,5 @@ export function categoryPage(page: Page) {
 
   return { openProduct };
 }
+
+export type CategoryPage = ReturnType<typeof categoryPage>;

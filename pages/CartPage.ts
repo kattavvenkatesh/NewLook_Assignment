@@ -7,17 +7,12 @@ export function cartPage(page: Page) {
   const termsOfServiceCheckbox = root.locator('#termsofservice');
   const checkoutButton = root.getByRole('button', { name: 'Checkout' });
 
-  async function selectCountry(country: string) {
+  /** Sets the country, accepts the terms of service and clicks Checkout. */
+  async function checkout(country: string) {
     await countrySelect.selectOption({ label: country });
-  }
-
-  async function acceptTermsOfService() {
     await termsOfServiceCheckbox.check();
-  }
-
-  async function checkout() {
     await checkoutButton.click();
   }
 
-  return { selectCountry, acceptTermsOfService, checkout };
+  return { checkout };
 }

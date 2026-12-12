@@ -23,3 +23,5 @@ export function accountNavigation(page: Page) {
 
   return { root, link, open };
 }
+
+export type AccountNavigation = ReturnType<typeof accountNavigation>;

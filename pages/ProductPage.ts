@@ -14,3 +14,5 @@ export function productPage(page: Page) {
 
   return { addToCart };
 }
+
+export type ProductPage = ReturnType<typeof productPage>;

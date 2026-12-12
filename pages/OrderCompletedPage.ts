@@ -22,3 +22,5 @@ export function orderCompletedPage(page: Page) {
 
   return { title, getOrderNumber, continueShopping };
 }
+
+export type OrderCompletedPage = ReturnType<typeof orderCompletedPage>;

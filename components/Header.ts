@@ -23,3 +23,5 @@ export function header(page: Page) {
 
   return { openRegister, openAccount, hoverCart };
 }
+
+export type Header = ReturnType<typeof header>;

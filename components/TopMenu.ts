@@ -18,3 +18,5 @@ export function topMenu(page: Page) {
 
   return { selectSubcategory };
 }
+
+export type TopMenu = ReturnType<typeof topMenu>;

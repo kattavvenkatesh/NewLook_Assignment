@@ -86,17 +86,26 @@ export function checkoutPage(page: Page) {
     await page.waitForURL(/\/checkout\/completed/);
   }
 
-  return {
-    fillBillingAddress,
-    continueFromBilling,
-    continueFromShippingAddress,
-    continueFromShippingMethod,
-    selectPaymentMethod,
-    continueFromPaymentMethod,
-    fillCreditCard,
-    continueFromPaymentInfo,
-    confirm,
-  };
-}
+  /** Goes through every checkout step, from the billing address to confirming the order. */
+  async function completeCheckout(details: {
+    billingAddress: BillingAddress;
+    paymentMethod: PaymentMethod;
+    creditCard: CreditCard;
+  }) {
+    await fillBillingAddress(details.billingAddress);
+    await continueFromBilling();
+    // The site also asks for a shipping address; keep the default (same as billing).
+    await continueFromShippingAddress();
+    await continueFromShippingMethod();
 
-export type CheckoutPage = ReturnType<typeof checkoutPage>;
+    await selectPaymentMethod(details.paymentMethod);
+    await continueFromPaymentMethod();
+
+    await fillCreditCard(details.creditCard);
+    await continueFromPaymentInfo();
+
+    await confirm();
+  }
+
+  return { completeCheckout };
+}
