@@ -1,14 +1,16 @@
 import type { NewCustomer } from '../pages/RegisterPage';
+import { randomString } from '../utils/random';
 
-/** Returns a new customer with a unique email, so each test registers its own account. */
+/** Returns a new customer with random names and a unique email, so each test registers its own account. */
 export function createNewCustomer(): NewCustomer {
-  const uniqueId = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  const firstName = randomString(8);
+  const lastName = randomString(10);
 
   return {
     gender: 'Male',
-    firstName: 'Test',
-    lastName: 'User',
-    email: `testuser.${uniqueId}@example.com`,
+    firstName: firstName,
+    lastName: lastName,
+    email: `${firstName}.${lastName}.${Date.now()}@example.com`.toLowerCase(),
     password: 'Test@12345',
   };
 }

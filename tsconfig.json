@@ -17,6 +17,7 @@
     "fixtures/**/*.ts",
     "test-data/**/*.ts",
     "utils/**/*.ts",
-    "flows/**/*.ts"
+    "flows/**/*.ts",
+    "api/**/*.ts"
   ]
 }

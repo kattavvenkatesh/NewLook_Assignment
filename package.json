@@ -6,6 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "test": "playwright test",
+    "test:web": "playwright test --project=chromium",
+    "test:api": "playwright test --project=api",
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --debug",
     "report": "playwright show-report",

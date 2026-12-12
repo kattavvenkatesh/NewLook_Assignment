@@ -28,5 +28,17 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
 
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    // UI tests in tests/, run in Chromium against the web shop.
+    { name: 'chromium', testDir: './tests', use: { ...devices['Desktop Chrome'] } },
+    // API tests in api/tests/, no browser; requests use paths such as '/booking'.
+    {
+      name: 'api',
+      testDir: './api/tests',
+      use: {
+        baseURL: config.apiBaseUrl,
+        extraHTTPHeaders: { Accept: 'application/json' },
+      },
+    },
+  ],
 });
