@@ -11,6 +11,17 @@ UI and API test automation written in TypeScript with [`@playwright/test`](https
 
 - Node.js and npm (developed with Node 26)
 
+## Tech stack
+
+| Tool                                 | Used for                                       |
+| ------------------------------------ | ---------------------------------------------- |
+| [Playwright](https://playwright.dev) | Test runner, browser automation, HTTP requests |
+| TypeScript                           | All test code                                  |
+| [Zod](https://zod.dev)               | Schema validation of API responses             |
+| dotenv                               | Reading settings from `.env`                   |
+| ESLint (with the Playwright plugin)  | Linting                                        |
+| Prettier                             | Formatting                                     |
+
 ## Setup
 
 ```bash
@@ -70,6 +81,7 @@ npx playwright test -g "malformed JSON"
 │   │   └── createBooking.spec.ts
 │   ├── clients/                # one file per endpoint group: the HTTP requests
 │   ├── models/                 # request and response types
+│   ├── schemas/                # Zod schemas that validate response bodies
 │   ├── fixtures/
 │   │   └── apiFixture.ts       # API `test`: gives specs their clients
 │   └── test-data/              # API request bodies
@@ -95,14 +107,41 @@ npx playwright test -g "malformed JSON"
 
 The site asks for a shipping address after the billing address; the test keeps the default (same as billing).
 
+Checks made: the registration success message, the order success message, and that the order details show the product with quantity 1.
+
 ## API tests
 
-`api/tests/createBooking.spec.ts` covers `POST /booking` in two groups:
+`api/tests/createBooking.spec.ts` covers `POST /booking` in two `describe` groups.
 
-- **Valid requests:** status 200 and a new booking id; the response contains the same details that were sent; each booking gets a different id.
-- **Error responses:** malformed JSON, a body that is not JSON, and malformed XML each return `400 Bad Request`.
+**Create booking - valid requests**
 
-Every test sends its own request, so tests are independent and run in parallel.
+| Test                                                      | Checks                                                         |
+| --------------------------------------------------------- | -------------------------------------------------------------- |
+| returns status 200 and a response that matches the schema | Status `200`; the body passes the Zod schema                   |
+| returns the same details that were sent                   | The returned `booking` equals the random booking that was sent |
+| each new booking gets a different booking id              | Two bookings get different ids                                 |
+
+**Create booking - error responses**
+
+| Test                              | Sends                                | Checks                  |
+| --------------------------------- | ------------------------------------ | ----------------------- |
+| malformed JSON returns 400        | `{"firstname": `                     | `400` and `Bad Request` |
+| body that is not JSON returns 400 | `not a booking`                      | `400` and `Bad Request` |
+| malformed XML returns 400         | `<booking><firstname>` as `text/xml` | `400` and `Bad Request` |
+
+Every test sends its own request with new random data, so tests are independent and run in parallel.
+
+### Schema validation
+
+`api/schemas/bookingSchemas.ts` holds [Zod](https://zod.dev) schemas for the booking responses. They check:
+
+- every field is present and has the right type
+- `checkin` and `checkout` are real `YYYY-MM-DD` dates
+- `bookingid` is a positive whole number
+- there are no unexpected fields (strict objects)
+
+If the response does not match, the test fails with a message naming the field, for example
+`booking.totalprice: Invalid input: expected number, received null`.
 
 ## Design
 
@@ -111,13 +150,14 @@ Every test sends its own request, so tests are independent and run in parallel.
 - **Flows.** Long sequences that belong together, such as checkout, live in `flows/` so the test stays short.
 - **Locators.** Accessible roles and labels (`getByRole`, `getByLabel`) first; ids and CSS only where the site offers nothing better.
 - **Test data is generated.** Customer names, emails and bookings are random on every run (`createNewCustomer()`, `createNewBooking()`), and tests check the response against the data they sent. Values the scenario prescribes (address, card) are fixed.
+- **API responses are validated with schemas.** Zod schemas live in `api/schemas/`, separate from the tests, so they can be reused across tests and endpoints.
 - **No hard-coded settings in tests.** Timeouts, retries and URLs live in `playwright.config.ts` and `utils/config.ts`.
 
 ## Extending
 
 - **New UI page:** add `pages/<Name>Page.ts`, register it in `fixtures/baseFixture.ts`, then request it in a spec.
-- **New API request on `/booking`:** add a function to `api/clients/BookingClient.ts` and, if needed, a type to `api/models/Booking.ts`.
-- **New API endpoint group (e.g. `/auth`):** add `api/models/<Name>.ts` and `api/clients/<Name>Client.ts`, register the client in `api/fixtures/apiFixture.ts`, and add `api/tests/<name>.spec.ts`.
+- **New API request on `/booking`:** add a function to `api/clients/BookingClient.ts` and, if needed, a type to `api/models/Booking.ts` and a response schema to `api/schemas/bookingSchemas.ts`.
+- **New API endpoint group (e.g. `/auth`):** add `api/models/<Name>.ts`, `api/schemas/<name>Schemas.ts` and `api/clients/<Name>Client.ts`, register the client in `api/fixtures/apiFixture.ts`, and add `api/tests/<name>.spec.ts`.
 
 ## Code quality
 

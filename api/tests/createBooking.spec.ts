@@ -1,17 +1,21 @@
 import { test, expect } from '../fixtures/apiFixture';
 import type { CreateBookingResponse } from '../models/Booking';
+import { createBookingResponseSchema } from '../schemas/bookingSchemas';
 import { createNewBooking } from '../test-data/bookings';
 
 // Each test sends its own request with new random data, so tests do not depend on each other.
 
 test.describe('Create booking - valid requests', () => {
-  test('returns status 200 and a new booking id', async ({ bookingClient }) => {
+  test('returns status 200 and a response that matches the schema', async ({ bookingClient }) => {
     const response = await bookingClient.createBooking(createNewBooking());
-    const body: CreateBookingResponse = await response.json();
+    const body = await response.json();
 
     expect(response.status()).toBe(200);
-    expect(typeof body.bookingid).toBe('number');
-    expect(body.bookingid).toBeGreaterThan(0);
+
+    // Checks every field and type, including that bookingid is a positive whole number.
+    // On failure, the message lists which fields broke the schema.
+    const result = createBookingResponseSchema.safeParse(body);
+    expect(result.success, String(result.error)).toBe(true);
   });
 
   test('returns the same details that were sent', async ({ bookingClient }) => {
