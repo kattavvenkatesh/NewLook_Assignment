@@ -1,0 +1,135 @@
+# Test Automation – Playwright (TypeScript)
+
+UI and API test automation written in TypeScript with [`@playwright/test`](https://playwright.dev).
+
+| Suite | System under test                                                         | What is covered                                                                    |
+| ----- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| UI    | [Demo Web Shop](https://demowebshop.tricentis.com/)                       | A new user registers, buys a desktop computer and finds the order in their account |
+| API   | [Restful Booker](https://restful-booker.herokuapp.com/) – `POST /booking` | Creating a booking, and error responses for bad requests                           |
+
+## Prerequisites
+
+- Node.js and npm (developed with Node 26)
+
+## Setup
+
+```bash
+npm install
+npx playwright install chromium   # browser used by the UI tests
+cp .env.example .env              # optional: only needed to change the defaults below
+```
+
+| Variable       | Default                                | Purpose                                                       |
+| -------------- | -------------------------------------- | ------------------------------------------------------------- |
+| `BASE_URL`     | `https://demowebshop.tricentis.com`    | Site for the UI tests                                         |
+| `API_BASE_URL` | `https://restful-booker.herokuapp.com` | API for the API tests                                         |
+| `HEADLESS`     | `false`                                | Set to `true` to hide the browser window. Always `true` on CI |
+
+`.env` is git-ignored. Settings are read through `utils/config.ts`.
+
+## Running tests
+
+| Command              | What it does                                      |
+| -------------------- | ------------------------------------------------- |
+| `npm test`           | Run all tests (UI and API)                        |
+| `npm run test:web`   | Run only the UI tests (Chromium, browser visible) |
+| `npm run test:api`   | Run only the API tests (no browser)               |
+| `npm run test:ui`    | Open Playwright's interactive UI mode             |
+| `npm run test:debug` | Step through tests with the Playwright Inspector  |
+| `npm run report`     | Open the HTML report of the last run              |
+
+Run a single file or a single test:
+
+```bash
+npx playwright test tests/placeOrder.spec.ts
+npx playwright test -g "malformed JSON"
+```
+
+### Run settings (`playwright.config.ts`)
+
+- Two projects: `chromium` runs `tests/`, `api` runs `api/tests/`.
+- Tests run in parallel.
+- Each test may take up to 90 seconds, because the UI test is a full journey on a live site.
+- Failed tests are retried once locally and twice on CI.
+- An HTML report is written to `playwright-report/`. On failure, a trace, screenshot and video are kept in `test-results/`. Open a trace with `npx playwright show-trace <path>/trace.zip`.
+
+## Project structure
+
+```
+├── tests/                      # UI specs
+│   └── placeOrder.spec.ts
+├── pages/                      # one file per screen: locators and actions
+├── components/                 # UI shared across pages (header, top menu, flyout cart, ...)
+├── flows/                      # multi-step journeys reused by tests (e.g. checkout)
+├── fixtures/
+│   └── baseFixture.ts          # UI `test`: gives specs their pages and components
+├── test-data/                  # UI inputs and expected values
+│
+├── api/
+│   ├── tests/                  # API specs
+│   │   └── createBooking.spec.ts
+│   ├── clients/                # one file per endpoint group: the HTTP requests
+│   ├── models/                 # request and response types
+│   ├── fixtures/
+│   │   └── apiFixture.ts       # API `test`: gives specs their clients
+│   └── test-data/              # API request bodies
+│
+├── utils/
+│   ├── config.ts               # environment settings
+│   └── random.ts               # random strings and numbers for test data
+├── playwright.config.ts
+├── .env.example
+└── package.json
+```
+
+## UI tests
+
+`tests/placeOrder.spec.ts` follows the scenario step by step:
+
+1. Open the home page and register a new user.
+2. Hover over **Computers** → **Desktops**, open **Build your own cheap computer** and add it to the cart.
+3. Hover over **Shopping cart** → **Go to cart**, set the country to United Kingdom, accept the terms and check out.
+4. Fill in the billing address, keep the default shipping address and method, pay by **Credit Card** and confirm.
+5. On the order completed page, note the order number and continue.
+6. Open **My account → Orders**, open that order, and check the product and quantity.
+
+The site asks for a shipping address after the billing address; the test keeps the default (same as billing).
+
+## API tests
+
+`api/tests/createBooking.spec.ts` covers `POST /booking` in two groups:
+
+- **Valid requests:** status 200 and a new booking id; the response contains the same details that were sent; each booking gets a different id.
+- **Error responses:** malformed JSON, a body that is not JSON, and malformed XML each return `400 Bad Request`.
+
+Every test sends its own request, so tests are independent and run in parallel.
+
+## Design
+
+- **Page objects are functions.** A page, component or API client is a function that takes `page` (or `request`) and returns its actions, e.g. `cartPage(page).checkout()`. No classes.
+- **Fixtures.** Specs ask for page objects and clients by name: `async ({ cartPage, checkoutPage }) => {}` or `async ({ bookingClient }) => {}`.
+- **Flows.** Long sequences that belong together, such as checkout, live in `flows/` so the test stays short.
+- **Locators.** Accessible roles and labels (`getByRole`, `getByLabel`) first; ids and CSS only where the site offers nothing better.
+- **Test data is generated.** Customer names, emails and bookings are random on every run (`createNewCustomer()`, `createNewBooking()`), and tests check the response against the data they sent. Values the scenario prescribes (address, card) are fixed.
+- **No hard-coded settings in tests.** Timeouts, retries and URLs live in `playwright.config.ts` and `utils/config.ts`.
+
+## Extending
+
+- **New UI page:** add `pages/<Name>Page.ts`, register it in `fixtures/baseFixture.ts`, then request it in a spec.
+- **New API request on `/booking`:** add a function to `api/clients/BookingClient.ts` and, if needed, a type to `api/models/Booking.ts`.
+- **New API endpoint group (e.g. `/auth`):** add `api/models/<Name>.ts` and `api/clients/<Name>Client.ts`, register the client in `api/fixtures/apiFixture.ts`, and add `api/tests/<name>.spec.ts`.
+
+## Code quality
+
+| Command                | What it does                              |
+| ---------------------- | ----------------------------------------- |
+| `npm run typecheck`    | Type-check with TypeScript                |
+| `npm run lint`         | Lint with ESLint (incl. Playwright rules) |
+| `npm run lint:fix`     | Lint and auto-fix                         |
+| `npm run format`       | Format all files with Prettier            |
+| `npm run format:check` | Check formatting without changing files   |
+
+## Notes
+
+- Both systems under test are public demo sites. Each run registers a new account and places an order on Demo Web Shop, and creates bookings on Restful Booker.
+- Restful Booker returns `500` (not `400`) when a required field is missing. This is a defect in the API, so it is not asserted.
