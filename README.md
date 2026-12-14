@@ -91,7 +91,10 @@ npx playwright test -g "malformed JSON"
 │   └── random.ts               # random strings and numbers for test data
 ├── playwright.config.ts
 ├── .env.example
-└── package.json
+├── package.json
+├── README.md
+├── FINDINGS.md                 # defects found in both targets
+└── AI_USAGE.md                 # where AI assistance was used
 ```
 
 ## UI tests
@@ -114,7 +117,7 @@ Checks made: the registration success message, the order success message, and th
 
 ## API tests
 
-`api/tests/createBooking.spec.ts` covers `POST /booking` in two `describe` groups.
+`api/tests/createBooking.spec.ts` covers `POST /booking` in three `describe` groups: valid requests, error responses and known defects.
 
 **Create booking - valid requests**
 
@@ -131,6 +134,17 @@ Checks made: the registration success message, the order success message, and th
 | malformed JSON returns 400        | `{"firstname": `                     | `400` and `Bad Request` |
 | body that is not JSON returns 400 | `not a booking`                      | `400` and `Bad Request` |
 | malformed XML returns 400         | `<booking><firstname>` as `text/xml` | `400` and `Bad Request` |
+
+**Create booking - known defects**
+
+These tests assert what the API should do and are marked with `test.fail()`, because the API currently gets it wrong (see [FINDINGS.md](FINDINGS.md)). They pass while the defect exists, show as expected failures in the report, and fail the run once the API is fixed, as a reminder to remove `test.fail()`.
+
+| Test                                        | Sends                       | Should return | API currently              |
+| ------------------------------------------- | --------------------------- | ------------- | -------------------------- |
+| missing a required field returns 400        | booking without `firstname` | `400`         | `500`                      |
+| totalprice that is not a number is rejected | `totalprice: "abc"`         | `400`         | `200`, stores `null`       |
+| checkout before checkin is rejected         | check-out before check-in   | `400`         | `200`                      |
+| invalid date is rejected                    | `checkin: "2027-13-45"`     | `400`         | `200`, stores `0NaN-aN-aN` |
 
 Every test sends its own request with new random data, so tests are independent and run in parallel.
 
@@ -176,4 +190,4 @@ If the response does not match, the test fails with a message naming the field, 
 ## Notes
 
 - Both systems under test are public demo sites. Each run registers a new account and places an order on Demo Web Shop, and creates bookings on Restful Booker.
-- Restful Booker returns `500` (not `400`) when a required field is missing. This is a defect in the API, so it is not asserted.
+- Defects found in both targets are listed in [FINDINGS.md](FINDINGS.md). The main API defects (missing fields, invalid price, impossible dates, invalid dates) are covered by the known-defects tests; the rest are documented only.
